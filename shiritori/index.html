@@ -32,11 +32,12 @@
 <footer class="game-footer">
   <div class="growth-panel"><img id="growth-image" src="assets2/a1.png" alt="キャラクターの成長"></div>
   <div class="footer-right"><span id="score" aria-live="polite">⭐ 0</span>
-    <div class="footer-buttons"><button id="exit" type="button">いどう</button><button id="reset" type="button">やりなおす</button><button id="next" type="button">つぎへ</button></div>
+    <div class="footer-buttons"><button id="reset" type="button">やりなおす</button><button id="next" type="button">つぎへ</button><button id="exit" type="button">おわり</button></div>
   </div>
 </footer>
 <div id="message" aria-live="polite"></div><div id="status" aria-live="polite">Excelを読み込み中…</div>
 <script>
+const growthRoute=Math.random()<0.5?'a':'b';
 const $=id=>document.getElementById(id);let words=[],slots=Array(5).fill(null),pool=[],locked=0,drag=null,images=new Map(),chosen=null;let correctCount=0,solved=false,hintIndices=new Set(),roundId=0,currentPath=null;
 const msg=s=>$('message').textContent=s;const first=w=>[...w.read][0],last=w=>[...w.read].at(-1);
 async function unzip(buffer){let b=new Uint8Array(buffer),v=new DataView(buffer),end=-1;for(let i=b.length-22;i>=Math.max(0,b.length-65557);i--)if(v.getUint32(i,true)===0x06054b50){end=i;break}if(end<0)throw Error('Excel形式ではありません');let count=v.getUint16(end+10,true),p=v.getUint32(end+16,true),files={};for(let n=0;n<count;n++){if(v.getUint32(p,true)!==0x02014b50)break;let method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),ex=v.getUint16(p+30,true),co=v.getUint16(p+32,true),off=v.getUint32(p+42,true),name=new TextDecoder().decode(b.slice(p+46,p+46+nl)),start=off+30+v.getUint16(off+26,true)+v.getUint16(off+28,true);if(['xl/sharedStrings.xml','xl/worksheets/sheet1.xml'].includes(name)){let data=b.slice(start,start+size);if(method===8)data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());files[name]=new TextDecoder().decode(data)}p+=46+nl+ex+co}return files}
@@ -68,7 +69,7 @@ function retryGame(){
 }
 function updateGrowth(){
  const stage=Math.min(8,correctCount+1);
- $('growth-image').src='assets2/a'+stage+'.png';
+ $('growth-image').src='assets2/'+growthRoute+stage+'.png';
  
 }
 
@@ -80,5 +81,6 @@ document.addEventListener('pointerdown',e=>{if(solved)return;const c=e.target.cl
 document.addEventListener('pointermove',e=>{let d=touchDrag;if(!d||d.id!==e.pointerId)return;d.x=e.clientX;d.y=e.clientY;if(!d.ghost&&Math.hypot(d.x-d.startX,d.y-d.startY)>8){d.ghost=d.source.cloneNode(true);d.ghost.classList.add('drag-ghost');document.body.append(d.ghost);d.source.style.opacity='.35'}if(d.ghost){d.ghost.style.left=d.x+'px';d.ghost.style.top=d.y+'px'}e.preventDefault()},{passive:false});
 document.addEventListener('pointerup',e=>{const d=touchDrag;if(!d||d.id!==e.pointerId)return;let wasDrag=!!d.ghost;let x=e.clientX,y=e.clientY;clearTouch();lastTouch=Date.now();if(d.round!==roundId)return;if(!wasDrag){tap(d.where,d.i);return}const hit=document.elementFromPoint(x,y);const slot=hit?.closest('.slot');if(slot){let i=Array.prototype.indexOf.call($('board').children,slot);if(i>=0&&!hintIndices.has(i))move({where:d.where,i:d.i},{where:'slot',i})}else if(hit?.closest('#tray')&&d.where==='slot')move({where:d.where,i:d.i},{where:'pool',i:-1})},{passive:false});
 document.addEventListener('pointercancel',clearTouch);
+$('growth-image').src='assets2/'+growthRoute+'1.png';
 auto();
 </script></html>
