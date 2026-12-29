@@ -34,6 +34,23 @@ let audioCtx=null,lastTouch=0;
 function fanfare(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();let now=audioCtx.currentTime;for(let [f,t,d] of [[523,0,.17],[659,.17,.17],[784,.34,.17],[1047,.53,.55]]){let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.001,now+t);g.gain.exponentialRampToValueAtTime(.19,now+t+.03);g.gain.exponentialRampToValueAtTime(.001,now+t+d);o.connect(g).connect(audioCtx.destination);o.start(now+t);o.stop(now+t+d+.02)}}catch(e){}}
 function confetti(){let layer=document.createElement('div');layer.className='confetti-layer';document.body.append(layer);for(let i=0;i<110;i++){let c=document.createElement('i');c.className='confetti-piece';c.style.setProperty('--x',Math.random()*100+'vw');c.style.setProperty('--dx',(Math.random()-.5)*45+'vw');c.style.setProperty('--rot',(Math.random()*1200-600)+'deg');c.style.setProperty('--delay',Math.random()*.8+'s');c.style.setProperty('--duration',(2.6+Math.random()*2)+'s');c.style.background=['#ffdb37','#ff67b7','#67e5fa','#a57aff','#77e9a2'][i%5];c.style.width=(14+Math.random()*18)+'px';c.style.height=(16+Math.random()*25)+'px';layer.append(c)}setTimeout(()=>layer.remove(),5500)}
 function grade(){if(solved)return;if(slots.some(w=>!w)){msg('まだ あいている マスが あるよ');return}let ok=slots.every((w,i)=>i===0||last(slots[i-1])===first(w))&&slots.slice(0,-1).every(w=>last(w)!=='ん');msg(ok?'✨ だいせいかい！ ほしを ゲット！ ✨':'おしい！ もういちど ならべてみよう');$('message').classList.toggle('success',ok);if(ok){solved=true;correctCount++;$('score').textContent='⭐ '+correctCount;updateGrowth();fanfare();confetti()}}
+
+function retryGame(){
+ if(!currentPath)return;
+ roundId++;solved=false;chosen=null;clearTouch();
+ slots=Array(5).fill(null);
+ for(const i of hintIndices)slots[i]=currentPath[i];
+ const lv=Math.min(5,1+Math.floor(correctCount/3));
+ const dummy=lv===4?1:lv===5?2:0;
+ pool=shuffle([...currentPath.filter((w,i)=>!hintIndices.has(i)),...shuffle(words.filter(w=>!currentPath.includes(w))).slice(0,dummy)]);
+ msg('');$('message').classList.remove('success');render();
+}
+function updateGrowth(){
+ const stage=Math.min(8,correctCount+1);
+ $('growth-image').src='assets2/a'+stage+'.png';
+ $('growth-stage').textContent='せいちょう '+stage+' / 8';
+}
+
 $('next').onclick=newGame;$('reset').onclick=retryGame;
 // Keep the pointer state independent of the cards: render() replaces card DOM nodes.
 let touchDrag=null;
